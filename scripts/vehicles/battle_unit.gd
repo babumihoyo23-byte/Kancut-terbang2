@@ -2,6 +2,7 @@ extends Node2D
 
 signal destroyed(unit: Node2D, killer_is_friendly: bool)
 
+const ART := preload("res://scripts/effects/art.gd")
 const ECONOMY := preload("res://scripts/systems/battle_economy.gd")
 
 @export var unit_type: String = "m4_infantry"
@@ -22,6 +23,7 @@ var patrol_origin_x: float
 var patrol_direction: float = 1.0
 var wave_phase: float = 0.0
 var last_hit_friendly: bool = false
+var blast: float = 0.0
 
 
 func _ready() -> void:
@@ -37,7 +39,6 @@ func _ready() -> void:
 	patrol_origin_x = global_position.x
 	wave_phase = randf() * TAU
 	facing = 1.0 if friendly else -1.0
-	scale = Vector2(1.7, 1.7)
 	add_to_group("battle_units")
 	queue_redraw()
 
@@ -111,95 +112,44 @@ func take_damage(amount: int, killer_is_friendly: bool) -> bool:
 		destroyed.emit(self, killer_is_friendly)
 		queue_redraw()
 		var fade := create_tween()
-		fade.tween_interval(1.8)
+		fade.tween_method(_set_blast, 0.0, 1.0, 0.6)
+		fade.tween_interval(1.4)
 		fade.tween_callback(queue_free)
 		return true
 	queue_redraw()
 	return false
 
 
+func _set_blast(value: float) -> void:
+	blast = value
+	queue_redraw()
+
+
 func _draw() -> void:
-	var body_color := Color(0.29, 0.43, 0.25, 1) if friendly else Color(0.57, 0.31, 0.23, 1)
-	var shadow_color := body_color.darkened(0.33)
-	var window_color := Color(0.61, 0.76, 0.75, 1)
-	draw_rect(Rect2(-12, -27, 24, 4), Color(0.12, 0.13, 0.13, 0.9))
-	draw_rect(Rect2(-11, -26, 22.0 * float(health) / maxf(float(max_health), 1.0), 2), Color(0.38, 0.84, 0.42, 1))
-	if friendly and unit_type == "helicopter":
-		draw_string(ThemeDB.fallback_font, Vector2(-14, -31), "ALLY", HORIZONTAL_ALIGNMENT_CENTER, 28, 10, Color.WHITE)
+	var side := "blue" if friendly else "red"
+	# Ground units stand 12 px below their position, on the desert floor.
+	var feet := Vector2(0, 26) if airborne else Vector2(0, 12)
 	if destroyed_state:
-		draw_rect(Rect2(-12, -3, 24, 6), Color(0.20, 0.19, 0.17, 1))
-		draw_rect(Rect2(-5, -6, 10, 3), Color(0.36, 0.27, 0.20, 0.9))
+		if blast < 1.0:
+			var radius := 14.0 + 30.0 * blast
+			draw_circle(Vector2.ZERO, radius, Color(1.0, 0.62, 0.20, 1.0 - blast))
+			draw_circle(Vector2(6, -8), radius * 0.6, Color(1.0, 0.93, 0.66, 1.0 - blast))
+		draw_rect(Rect2(-22, 4, 44, 8), Color(0.22, 0.18, 0.15, 1))
+		draw_rect(Rect2(-12, -3, 20, 7), Color(0.36, 0.27, 0.20, 1))
 		return
 
-	if unit_type == "m4_infantry" or unit_type == "bazooka_infantry":
-		_draw_infantry(body_color, shadow_color)
-	elif unit_type == "fighter":
-		_draw_fighter(body_color, shadow_color)
-	elif unit_type == "helicopter":
-		_draw_helicopter(body_color, shadow_color)
-	else:
-		_draw_vehicle(body_color, shadow_color, window_color)
-
-
-func _draw_infantry(body_color: Color, shadow_color: Color) -> void:
-	draw_rect(Rect2(-4, -7, 8, 9), body_color)
-	draw_rect(Rect2(-3, -11, 6, 4), Color(0.60, 0.47, 0.34, 1))
-	draw_rect(Rect2(-4, -12, 8, 2), shadow_color)
-	draw_rect(Rect2(-3, 2, 2, 5), shadow_color)
-	draw_rect(Rect2(1, 2, 2, 5), shadow_color)
-	if unit_type == "bazooka_infantry":
-		draw_line(Vector2(0, -5), Vector2(facing * 15, -10), Color(0.20, 0.23, 0.18, 1), 4.0)
-		draw_line(Vector2(facing * 9, -10), Vector2(facing * 18, -10), Color(0.57, 0.49, 0.34, 1), 2.0)
-	else:
-		draw_line(Vector2(1, -4), Vector2(facing * 12, -7), Color(0.16, 0.19, 0.17, 1), 2.0)
-		draw_line(Vector2(facing * 9, -7), Vector2(facing * 15, -7), shadow_color, 1.0)
-
-
-func _draw_vehicle(body_color: Color, shadow_color: Color, window_color: Color) -> void:
-	var width := 34.0
-	var turret_height := 6.0
-	match unit_type:
-		"medium_tank":
-			width = 43.0
-			turret_height = 8.0
-		"heavy_tank":
-			width = 51.0
-			turret_height = 10.0
-		"spaag":
-			width = 40.0
-	draw_rect(Rect2(-width * 0.5, -4, width, 10), shadow_color)
-	for wheel_x in range(-int(width * 0.5) + 4, int(width * 0.5), 7):
-		draw_rect(Rect2(wheel_x, 4, 4, 3), Color(0.13, 0.15, 0.14, 1))
-	draw_rect(Rect2(-width * 0.43, -8, width * 0.76, 7), body_color)
-	if unit_type == "spaag":
-		draw_rect(Rect2(-6, -14, 12, 6), body_color.lightened(0.12))
-		draw_line(Vector2(0, -13), Vector2(facing * 18, -23), Color(0.18, 0.22, 0.17, 1), 2.0)
-		draw_line(Vector2(2, -12), Vector2(facing * 19, -20), Color(0.18, 0.22, 0.17, 1), 2.0)
-	else:
-		draw_rect(Rect2(-width * 0.17, -8.0 - turret_height, width * 0.39, turret_height), body_color.lightened(0.12))
-		draw_line(Vector2(width * 0.12, -10.0 - turret_height * 0.5), Vector2(facing * width * 0.56, -10.0 - turret_height * 0.5), Color(0.17, 0.20, 0.16, 1), 3.0)
-	draw_rect(Rect2(-width * 0.5 + 3, -2, width - 6, 2), window_color.darkened(0.35))
-
-
-func _draw_fighter(body_color: Color, shadow_color: Color) -> void:
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(facing, 1.0))
-	var outline := PackedVector2Array([
-		Vector2(-25, 0), Vector2(-7, -4), Vector2(3, -18), Vector2(9, -18),
-		Vector2(8, -5), Vector2(24, -2), Vector2(28, 0), Vector2(24, 3),
-		Vector2(8, 5), Vector2(9, 18), Vector2(3, 18), Vector2(-7, 5)
-	])
-	draw_colored_polygon(outline, shadow_color)
-	draw_rect(Rect2(-3, -3, 12, 6), body_color)
-	draw_rect(Rect2(7, -2, 8, 4), Color(0.57, 0.72, 0.72, 1))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-
-func _draw_helicopter(body_color: Color, shadow_color: Color) -> void:
-	draw_rect(Rect2(-19, -7, 35, 12), shadow_color)
-	draw_rect(Rect2(-16, -8, 27, 8), body_color)
-	draw_rect(Rect2(4, -7, 8, 5), Color(0.57, 0.72, 0.72, 1))
-	draw_line(Vector2(-17, -3), Vector2(-29, -8), shadow_color, 3.0)
-	draw_rect(Rect2(-31, -9, 5, 4), body_color)
-	var rotor_x := sin(Time.get_ticks_msec() * 0.025) * 30.0
-	draw_line(Vector2(rotor_x - 8, -11), Vector2(rotor_x + 8, -11), Color(0.13, 0.16, 0.16, 1), 2.0)
-	draw_line(Vector2(-9, 7), Vector2(11, 7), Color(0.12, 0.15, 0.15, 1), 2.0)
+	var infantry := unit_type == "m4_infantry" or unit_type == "bazooka_infantry"
+	var sprite := "%s_%s" % [unit_type, side]
+	if infantry:
+		sprite += "_%d" % (int(Time.get_ticks_msec() / 220.0) % 2)
+	ART.stand(self, sprite, feet, facing)
+	var height := ART.texture(sprite).get_height() * ART.SCALE
+	var top := feet.y - height
+	if unit_type == "helicopter":
+		var blade := 16.0 + 74.0 * absf(cos(Time.get_ticks_msec() * 0.02))
+		draw_line(Vector2(facing * 16 - blade, top + 3), Vector2(facing * 16 + blade, top + 3), Color(0.13, 0.11, 0.11, 1), 3.0)
+		if friendly:
+			draw_string(ThemeDB.fallback_font, Vector2(-30, top - 8), "-ALLY-", HORIZONTAL_ALIGNMENT_CENTER, 60, 18, Color.WHITE)
+	if health < max_health:
+		draw_rect(Rect2(-20, feet.y + 4, 40, 5), Color(0.75, 0.18, 0.15, 1))
+		draw_rect(Rect2(-20, feet.y + 4, 40.0 * float(health) / maxf(float(max_health), 1.0), 5), Color(0.30, 0.62, 0.95, 1))

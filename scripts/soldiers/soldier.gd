@@ -2,6 +2,8 @@ extends CharacterBody2D
 
 signal landed(soldier: Node2D)
 
+const ART := preload("res://scripts/effects/art.gd")
+
 enum Mode { WAITING, BOARDED, GROUND, PARACHUTING }
 
 @export var speed: float = 28.0
@@ -67,10 +69,6 @@ func _physics_process(delta: float) -> void:
 
 
 func _draw() -> void:
+	ART.stand(self, "m4_infantry_blue_1", Vector2(0, 12))
 	if mode == Mode.PARACHUTING:
-		draw_line(Vector2(-6, -12), Vector2(-17, -30), Color(0.08, 0.08, 0.08), 1.0)
-		draw_line(Vector2(6, -12), Vector2(17, -30), Color(0.08, 0.08, 0.08), 1.0)
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(-22, -31), Vector2(-11, -45), Vector2(11, -45),
-			Vector2(22, -31), Vector2(17, -28), Vector2(-17, -28)
-		]), Color(0.72, 0.72, 0.62, 1))
+		ART.stand(self, "parachute", Vector2(0, -38))

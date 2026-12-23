@@ -81,7 +81,15 @@ func _ready() -> void:
 	$DeployMenu/FighterButton.pressed.connect(_buy_unit.bind("fighter"))
 	$DeployMenu/HelicopterButton.pressed.connect(_buy_unit.bind("helicopter"))
 
+	_style_hud()
 	_show_main_menu()
+
+
+func _style_hud() -> void:
+	for label in hud.find_children("*", "Label", true, false) + [$Controls/StatusLabel]:
+		label.add_theme_color_override("font_shadow_color", Color(0.1, 0.1, 0.2, 0.9))
+		label.add_theme_constant_override("shadow_offset_x", 2)
+		label.add_theme_constant_override("shadow_offset_y", 2)
 
 
 func _show_main_menu() -> void:
@@ -447,21 +455,22 @@ func _deploy_parachute() -> void:
 
 
 func _on_health_changed(value: int) -> void:
-	$HUD/HealthLabel.text = "HEALTH %d" % value
+	$HUD/HealthLabel.text = "+%d" % value
 	if value <= 0:
 		_show_game_over()
 
 
 func _on_passengers_changed(count: int) -> void:
-	$HUD/PassengerLabel.text = "SOLDIERS %d / %d" % [count, helicopter.max_passengers]
+	$HUD/PassengerLabel.text = "! %02d    ^ %d/%d" % [helicopter.ammo, count, helicopter.max_passengers]
 
 
 func _update_hud() -> void:
 	$HUD/ObjectiveLabel.text = "GET A TANK TO THE ENEMY COMMAND CENTER"
+	$HUD/Minimap.stars = mission_rank()
 	$HUD/ScoreLabel.text = "SCORE %04d" % score
-	$HUD/HealthLabel.text = "HEALTH %d" % helicopter.health
-	$HUD/PassengerLabel.text = "SOLDIERS %d/%d  AMMO %d" % [helicopter.passengers.size(), helicopter.max_passengers, helicopter.ammo]
-	$HUD/MoneyLabel.text = "CASH $%.1f" % player_cash
+	$HUD/HealthLabel.text = "+%d" % helicopter.health
+	$HUD/PassengerLabel.text = "! %02d    ^ %d/%d" % [helicopter.ammo, helicopter.passengers.size(), helicopter.max_passengers]
+	$HUD/MoneyLabel.text = "$%.1f" % player_cash
 
 
 func _result_report(title: String) -> String:

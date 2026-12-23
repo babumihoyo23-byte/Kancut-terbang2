@@ -87,5 +87,5 @@ func take_damage(amount: int) -> void:
 func _draw() -> void:
 	if health >= max_health:
 		return
-	draw_rect(Rect2(-30, 36, 60, 6), Color(0.75, 0.18, 0.15, 1))
-	draw_rect(Rect2(-30, 36, 60.0 * health / max_health, 6), Color(0.30, 0.62, 0.95, 1))
+	draw_rect(Rect2(-30, 48, 60, 6), Color(0.75, 0.18, 0.15, 1))
+	draw_rect(Rect2(-30, 48, 60.0 * health / max_health, 6), Color(0.30, 0.62, 0.95, 1))

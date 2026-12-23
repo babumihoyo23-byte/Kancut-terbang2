@@ -2,6 +2,7 @@ extends Node2D
 
 signal owner_changed(bunker: Node2D, previous: int, current: int)
 
+const ART := preload("res://scripts/effects/art.gd")
 const CAPTURE_TIME := 3.0
 const CAPTURE_RADIUS := 55.0
 const INFANTRY := ["m4_infantry", "bazooka_infantry"]
@@ -64,11 +65,10 @@ static func color_for(side: int) -> Color:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(-42, -46, 84, 46), Color(0.66, 0.53, 0.35, 1))
-	draw_rect(Rect2(-48, -54, 96, 10), Color(0.50, 0.39, 0.25, 1))
-	draw_rect(Rect2(-12, -28, 24, 28), Color(0.20, 0.15, 0.11, 1))
-	draw_line(Vector2(30, -54), Vector2(30, -92), Color(0.2, 0.2, 0.2, 1), 3.0)
-	draw_rect(Rect2(31, -92, 28, 18), color_for(holder))
+	ART.stand(self, "bunker", Vector2(0, 4))
+	draw_line(Vector2(54, -94), Vector2(54, -148), Color(0.2, 0.17, 0.15, 1), 4.0)
+	draw_rect(Rect2(56, -148, 36, 24), color_for(holder))
+	draw_rect(Rect2(56, -148, 36, 24), Color(0.15, 0.12, 0.1, 1), false, 2.0)
 	if progress > 0.0:
-		draw_rect(Rect2(-40, -66, 80, 6), Color(0.1, 0.1, 0.1, 0.8))
-		draw_rect(Rect2(-40, -66, 80.0 * progress / CAPTURE_TIME, 6), color_for(claimant))
+		draw_rect(Rect2(-50, -118, 100, 8), Color(0.1, 0.1, 0.1, 0.8))
+		draw_rect(Rect2(-50, -118, 100.0 * progress / CAPTURE_TIME, 8), color_for(claimant))
