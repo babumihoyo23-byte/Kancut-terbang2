@@ -1,0 +1,105 @@
+name: Android release
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - ".github/**"
+      - "README.md"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Cache Godot Android export template
+        id: godot-template
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/godot/export_templates/4.3.stable/android_debug.apk
+          key: godot-4.3-android-debug-template
+
+      - name: Download Godot Android export template
+        if: steps.godot-template.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
+          curl --fail --location --retry 3 \
+            --output "$RUNNER_TEMP/godot-templates.tpz" \
+            https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
+          unzip -p "$RUNNER_TEMP/godot-templates.tpz" templates/android_debug.apk \
+            > "$HOME/.local/share/godot/export_templates/4.3.stable/android_debug.apk"
+
+      - name: Download Godot
+        run: |
+          mkdir -p "$RUNNER_TEMP/godot"
+          curl --fail --location --retry 3 \
+            --output "$RUNNER_TEMP/godot.zip" \
+            https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          echo "GODOT_BIN=$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" >> "$GITHUB_ENV"
+
+      - name: Set Android release version
+        run: |
+          version_code=$((GITHUB_RUN_NUMBER + 1))
+          version_name="0.1.${GITHUB_RUN_NUMBER}"
+          sed -i "s|^version/code=.*|version/code=$version_code|" export_presets.cfg
+          sed -i "s|^version/name=.*|version/name=\"$version_name\"|" export_presets.cfg
+          echo "RELEASE_TAG=v$version_name" >> "$GITHUB_ENV"
+          echo "RELEASE_VERSION=$version_name" >> "$GITHUB_ENV"
+
+      - name: Configure persistent signing key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "::error::Add the ANDROID_KEYSTORE_BASE64 repository secret before building releases."
+            exit 1
+          fi
+          mkdir -p "$HOME/.local/share/godot/keystores"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode \
+            > "$HOME/.local/share/godot/keystores/debug.keystore"
+          chmod 600 "$HOME/.local/share/godot/keystores/debug.keystore"
+          "$GODOT_BIN" --headless --editor --path . --quit
+          settings="$HOME/.config/godot/editor_settings-4.3.tres"
+          sed -i "s|^export/android/java_sdk_path = .*|export/android/java_sdk_path = \"$JAVA_HOME\"|" "$settings"
+          sed -i "s|^export/android/android_sdk_path = .*|export/android/android_sdk_path = \"$ANDROID_HOME\"|" "$settings"
+          sed -i "s|^export/android/debug_keystore = .*|export/android/debug_keystore = \"$HOME/.local/share/godot/keystores/debug.keystore\"|" "$settings"
+
+      - name: Export and verify APK
+        run: |
+          mkdir -p builds
+          "$GODOT_BIN" --headless --path . --export-debug Android builds/OperationIronSky.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose builds/OperationIronSky.apk
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$RELEASE_TAG" builds/OperationIronSky.apk \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Operation Iron Sky $RELEASE_VERSION" \
+            --notes "Android arm64 update. Install over the existing app to retain local save data. Debug-signed for sideloading; not for Google Play."
