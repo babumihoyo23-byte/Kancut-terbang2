@@ -1,6 +1,7 @@
 .godot/
 builds/
 android/
+.android-signing/
 *.import
 .mono/
 *.apk
