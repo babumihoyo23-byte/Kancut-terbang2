@@ -12,15 +12,16 @@ A complete 2D side-scrolling helicopter arcade game built with Godot 4.
 ## Mission 01 test checklist
 
 1. Start **NEW GAME**.
-2. Move the helicopter down to the friendly base around X=330.
+2. Use the left joystick to fly toward the friendly base on the left.
 3. Press **PICKUP** three times.
 4. Confirm the passenger count changes from 0 to 3.
-5. Climb, press **PARACHUTE**, and wait for the soldier to land.
-6. Descend near the landed soldier and press **PICKUP** to collect them again.
-7. Fly right to the forward landing zone near X=1750.
-8. Descend near the marked zone and press **LAND / UNLOAD** three times.
-9. Confirm the mission-complete screen appears after the third delivery.
-10. Open the pause menu and verify that Resume and Restart work.
+5. Use **FIRE** to attack hostile units; check that credits increase after a kill.
+6. Press **DEPLOY** to buy support troops, tanks, SPAAG, or capped air units.
+7. Fly right to the marked landing zone and unload the three soldiers.
+8. Confirm the mission-complete screen appears after the third delivery.
+9. Open the pause menu and verify Resume and Restart.
+
+Ground units have the requested $0.5–$4 deployment prices and reward $1–$5 by type. Fighter and helicopter deployment prices default to $5 and $4 respectively (matching their kill rewards); each faction is limited to two fighters and three helicopters per mission. Enemy reinforcement choices use a varied random mix and only spend from their available mission budget.
 
 ## Android build
 

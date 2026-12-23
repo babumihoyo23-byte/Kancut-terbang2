@@ -1,4 +1,4 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/systems/main.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/player/helicopter.tscn" id="2"]
@@ -6,6 +6,8 @@
 [ext_resource type="PackedScene" path="res://scenes/levels/landing_zone.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/ui/virtual_joystick.tscn" id="5"]
 [ext_resource type="Script" path="res://scripts/systems/world.gd" id="6"]
+[ext_resource type="PackedScene" path="res://scenes/vehicles/battle_unit.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://scenes/effects/projectile.tscn" id="8"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1")
@@ -14,24 +16,28 @@ script = ExtResource("1")
 script = ExtResource("6")
 
 [node name="Helicopter" parent="World" instance=ExtResource("2")]
-position = Vector2(180, 150)
+position = Vector2(180, 360)
 
 [node name="Soldiers" type="Node2D" parent="World"]
 
 [node name="Soldier1" parent="World/Soldiers" instance=ExtResource("3")]
-position = Vector2(330, 220)
+position = Vector2(330, 650)
 
 [node name="Soldier2" parent="World/Soldiers" instance=ExtResource("3")]
-position = Vector2(370, 220)
+position = Vector2(370, 650)
 
 [node name="Soldier3" parent="World/Soldiers" instance=ExtResource("3")]
-position = Vector2(410, 220)
+position = Vector2(410, 650)
 
 [node name="LandingZone" parent="World" instance=ExtResource("4")]
-position = Vector2(1750, 220)
+position = Vector2(1750, 650)
+
+[node name="BattleUnits" type="Node2D" parent="World"]
+
+[node name="Projectiles" type="Node2D" parent="World"]
 
 [node name="PickupBase" type="Polygon2D" parent="World"]
-polygon = PackedVector2Array(250, 170, 470, 170, 470, 220, 250, 220)
+polygon = PackedVector2Array(250, 590, 470, 590, 470, 650, 250, 650)
 color = Color(0.22, 0.28, 0.24, 1)
 
 [node name="HUD" type="CanvasLayer" parent="."]
@@ -63,11 +69,18 @@ offset_bottom = 33.0
 text = "OBJECTIVE: PICK UP 3 SOLDIERS"
 
 [node name="ScoreLabel" type="Label" parent="HUD"]
-offset_left = 950.0
+offset_left = 1060.0
 offset_top = 10.0
-offset_right = 1160.0
+offset_right = 1180.0
 offset_bottom = 35.0
 text = "SCORE 0000"
+
+[node name="MoneyLabel" type="Label" parent="HUD"]
+offset_left = 930.0
+offset_top = 10.0
+offset_right = 1050.0
+offset_bottom = 35.0
+text = "CASH $5.0"
 
 [node name="PauseButton" type="Button" parent="HUD"]
 offset_left = 1190.0
@@ -85,25 +98,39 @@ offset_right = 126.0
 offset_bottom = 666.0
 
 [node name="PickupButton" type="Button" parent="Controls"]
-offset_left = 930.0
+offset_left = 875.0
 offset_top = 560.0
-offset_right = 1060.0
+offset_right = 970.0
 offset_bottom = 625.0
 text = "PICKUP"
 
 [node name="UnloadButton" type="Button" parent="Controls"]
-offset_left = 1070.0
+offset_left = 980.0
 offset_top = 560.0
-offset_right = 1200.0
+offset_right = 1090.0
 offset_bottom = 625.0
 text = "LAND / UNLOAD"
 
+[node name="FireButton" type="Button" parent="Controls"]
+offset_left = 1100.0
+offset_top = 560.0
+offset_right = 1190.0
+offset_bottom = 625.0
+text = "FIRE"
+
 [node name="ParachuteButton" type="Button" parent="Controls"]
-offset_left = 930.0
+offset_left = 920.0
 offset_top = 635.0
-offset_right = 1060.0
+offset_right = 1040.0
 offset_bottom = 700.0
 text = "PARACHUTE"
+
+[node name="DeployButton" type="Button" parent="Controls"]
+offset_left = 1050.0
+offset_top = 635.0
+offset_right = 1190.0
+offset_bottom = 700.0
+text = "DEPLOY"
 
 [node name="StatusLabel" type="Label" parent="Controls"]
 offset_left = 210.0
@@ -111,6 +138,93 @@ offset_top = 650.0
 offset_right = 780.0
 offset_bottom = 700.0
 text = "READY"
+
+[node name="DeployMenu" type="CanvasLayer" parent="."]
+visible = false
+
+[node name="Panel" type="ColorRect" parent="DeployMenu"]
+offset_left = 290.0
+offset_top = 185.0
+offset_right = 990.0
+offset_bottom = 535.0
+color = Color(0.035, 0.06, 0.07, 0.97)
+
+[node name="Title" type="Label" parent="DeployMenu"]
+offset_left = 330.0
+offset_top = 205.0
+offset_right = 760.0
+offset_bottom = 240.0
+text = "DEPLOY SUPPORT UNITS"
+
+[node name="CloseButton" type="Button" parent="DeployMenu"]
+offset_left = 850.0
+offset_top = 195.0
+offset_right = 960.0
+offset_bottom = 235.0
+text = "CLOSE"
+
+[node name="M4Button" type="Button" parent="DeployMenu"]
+offset_left = 325.0
+offset_top = 265.0
+offset_right = 485.0
+offset_bottom = 325.0
+text = "M4A1 $0.5"
+
+[node name="BazookaButton" type="Button" parent="DeployMenu"]
+offset_left = 495.0
+offset_top = 265.0
+offset_right = 655.0
+offset_bottom = 325.0
+text = "BAZOOKA $0.5"
+
+[node name="LightTankButton" type="Button" parent="DeployMenu"]
+offset_left = 665.0
+offset_top = 265.0
+offset_right = 825.0
+offset_bottom = 325.0
+text = "LIGHT TANK $2"
+
+[node name="MediumTankButton" type="Button" parent="DeployMenu"]
+offset_left = 835.0
+offset_top = 265.0
+offset_right = 955.0
+offset_bottom = 325.0
+text = "MEDIUM $3"
+
+[node name="HeavyTankButton" type="Button" parent="DeployMenu"]
+offset_left = 325.0
+offset_top = 345.0
+offset_right = 485.0
+offset_bottom = 405.0
+text = "HEAVY TANK $4"
+
+[node name="SpaagButton" type="Button" parent="DeployMenu"]
+offset_left = 495.0
+offset_top = 345.0
+offset_right = 655.0
+offset_bottom = 405.0
+text = "SPAAG AA $3"
+
+[node name="FighterButton" type="Button" parent="DeployMenu"]
+offset_left = 665.0
+offset_top = 345.0
+offset_right = 825.0
+offset_bottom = 405.0
+text = "FIGHTER $5"
+
+[node name="HelicopterButton" type="Button" parent="DeployMenu"]
+offset_left = 835.0
+offset_top = 345.0
+offset_right = 955.0
+offset_bottom = 405.0
+text = "HELI $4"
+
+[node name="Help" type="Label" parent="DeployMenu"]
+offset_left = 325.0
+offset_top = 445.0
+offset_right = 950.0
+offset_bottom = 510.0
+text = "Air units use their reward value as cost. Per team: max 2 fighters and 3 helicopters."
 
 [node name="Menu" type="CanvasLayer" parent="."]
 

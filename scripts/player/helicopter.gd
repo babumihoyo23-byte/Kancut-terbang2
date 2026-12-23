@@ -11,7 +11,7 @@ signal passengers_changed(count: int)
 @export var world_left: float = 0.0
 @export var world_right: float = 4200.0
 @export var world_top: float = 35.0
-@export var world_bottom: float = 215.0
+@export var world_bottom: float = 610.0
 
 var health: int
 var passengers: Array[Node] = []

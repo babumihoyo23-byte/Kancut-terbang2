@@ -47,8 +47,8 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		rotation = sin(Time.get_ticks_msec() * 0.008) * 0.12
 		queue_redraw()
-		if global_position.y >= 220.0:
-			global_position.y = 220.0
+		if global_position.y >= 660.0:
+			global_position.y = 660.0
 			mode = Mode.GROUND
 			parachute_opened = false
 			rotation = 0.0
@@ -60,6 +60,7 @@ func _physics_process(delta: float) -> void:
 			patrol_direction = -patrol_direction if randf() < 0.35 else patrol_direction
 		velocity = Vector2(patrol_direction * speed, 0.0)
 		move_and_slide()
+		global_position.x = clampf(global_position.x, 10.0, 4190.0)
 
 
 func _draw() -> void:
