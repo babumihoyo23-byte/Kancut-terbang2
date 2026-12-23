@@ -4,10 +4,23 @@ const SAVE_PATH := "user://operation_iron_sky.cfg"
 const ECONOMY := preload("res://scripts/systems/battle_economy.gd")
 const BATTLE_UNIT_SCENE := preload("res://scenes/vehicles/battle_unit.tscn")
 const PROJECTILE_SCENE := preload("res://scenes/effects/projectile.tscn")
+const SOLDIER_SCENE := preload("res://scenes/soldiers/soldier.tscn")
+const PLAYER_HQ_X := 120.0
+const ENEMY_HQ_X := 3960.0
+const PAD_X := 420.0
+const GROUND_Y := 650.0
+const INCOME_INTERVAL := 4.0
+const SQUAD_COST := 0.5
+const TANKS := ["light_tank", "medium_tank", "heavy_tank"]
 
 var state: String = "menu"
-var delivered: int = 0
-var parachutes_used: int = 0
+var income_timer: float = INCOME_INTERVAL
+var service_timer: float = 0.0
+var needs_service: bool = false
+var mission_time: float = 0.0
+var stats: Dictionary = {}
+var messages: Array[String] = []
+var message_timer: float = 0.0
 var score: int = 0
 var damage_timer: float = 0.0
 var enemy_spawn_timer: float = 4.0
@@ -24,7 +37,6 @@ var enemy_spawn_history: Array[String] = []
 @onready var battle_units: Node2D = $World/BattleUnits
 @onready var projectiles: Node2D = $World/Projectiles
 @onready var soldiers: Node2D = $World/Soldiers
-@onready var landing_zone: Area2D = $World/LandingZone
 @onready var joystick: Control = $Controls/VirtualJoystick
 @onready var menu: CanvasLayer = $Menu
 @onready var pause_menu: CanvasLayer = $PauseMenu
@@ -41,6 +53,9 @@ func _ready() -> void:
 	joystick.joystick_changed.connect(helicopter.set_joystick_input)
 	helicopter.health_changed.connect(_on_health_changed)
 	helicopter.passengers_changed.connect(_on_passengers_changed)
+	$HUD/Minimap.helicopter = helicopter
+	for bunker in get_tree().get_nodes_in_group("bunkers"):
+		bunker.owner_changed.connect(_on_bunker_changed)
 
 	$HUD/PauseButton.pressed.connect(_toggle_pause)
 	$Controls/PickupButton.pressed.connect(_pickup)
@@ -100,36 +115,35 @@ func _start_mission() -> void:
 
 
 func _restart_mission() -> void:
-	delivered = 0
-	parachutes_used = 0
 	score = 0
 	player_cash = 5.0
-	enemy_cash = 22.0
-	enemy_spawn_timer = 4.0
+	enemy_cash = 14.0
+	enemy_spawn_timer = 8.0
+	income_timer = INCOME_INTERVAL
+	service_timer = 0.0
+	needs_service = false
+	mission_time = 0.0
+	stats = {"created": 0, "lost": 0, "destroyed": 0, "captured": 0, "bunkers_lost": 0, "supplies": 0.0}
+	messages.clear()
+	$HUD/MessageLog.text = ""
 	player_spawn_counts.clear()
 	enemy_spawn_counts.clear()
 	player_spawn_history.clear()
 	enemy_spawn_history.clear()
-	for unit in battle_units.get_children():
-		unit.queue_free()
-	for projectile in projectiles.get_children():
-		projectile.queue_free()
-	helicopter.global_position = Vector2(180, 360)
+	for container in [battle_units, projectiles, soldiers]:
+		for node in container.get_children():
+			container.remove_child(node)
+			node.queue_free()
+	for bunker in get_tree().get_nodes_in_group("bunkers"):
+		bunker.reset()
+	helicopter.global_position = Vector2(PAD_X, 360)
 	helicopter.velocity = Vector2.ZERO
 	helicopter.health = helicopter.max_health
+	helicopter.ammo = helicopter.max_ammo
+	helicopter.facing = 1.0
 	helicopter.passengers.clear()
 	helicopter.health_changed.emit(helicopter.health)
 	helicopter.passengers_changed.emit(0)
-
-	var positions := [Vector2(330, 650), Vector2(370, 650), Vector2(410, 650)]
-	var index := 0
-	for soldier in soldiers.get_children():
-		soldier.mode = 0
-		soldier.visible = true
-		soldier.set_physics_process(true)
-		soldier.global_position = positions[index]
-		soldier.set_collision_layer_value(2, true)
-		index += 1
 
 	for _index in range(3):
 		_spawn_random_unit(false)
@@ -155,15 +169,90 @@ func _process(delta: float) -> void:
 	if state != "playing":
 		return
 
+	mission_time += delta
 	damage_timer -= delta
 	if damage_timer <= 0.0:
 		damage_timer = 1.25
 		_check_enemy_damage()
 	enemy_spawn_timer -= delta
 	if enemy_spawn_timer <= 0.0:
-		enemy_spawn_timer = randf_range(4.0, 7.0)
+		enemy_spawn_timer = randf_range(6.0, 9.0)
 		_spawn_random_unit(false)
+	income_timer -= delta
+	if income_timer <= 0.0:
+		income_timer = INCOME_INTERVAL
+		_pay_income()
+	_service_helicopter(delta)
+	if message_timer > 0.0:
+		message_timer -= delta
+		if message_timer <= 0.0:
+			messages.clear()
+			$HUD/MessageLog.text = ""
+	_check_headquarters()
 	_update_hud()
+
+
+func _pay_income() -> void:
+	var mine := 0.5
+	var theirs := 0.5
+	for bunker in get_tree().get_nodes_in_group("bunkers"):
+		if bunker.holder == 1:
+			mine += 0.5
+		elif bunker.holder == -1:
+			theirs += 0.5
+	player_cash = snappedf(player_cash + mine, 0.5)
+	enemy_cash = snappedf(enemy_cash + theirs, 0.5)
+	stats.supplies += mine
+
+
+func is_on_pad() -> bool:
+	return absf(helicopter.global_position.x - PAD_X) < 100.0 and helicopter.global_position.y > 560.0
+
+
+func _service_helicopter(delta: float) -> void:
+	if not is_on_pad():
+		return
+	if helicopter.ammo < helicopter.max_ammo or helicopter.health < helicopter.max_health:
+		needs_service = true
+		service_timer -= delta
+		if service_timer <= 0.0:
+			service_timer = 0.2
+			helicopter.ammo = mini(helicopter.ammo + 2, helicopter.max_ammo)
+			helicopter.health = mini(helicopter.health + 5, helicopter.max_health)
+			helicopter.health_changed.emit(helicopter.health)
+	elif needs_service:
+		needs_service = false
+		_announce("REARMED")
+
+
+func _check_headquarters() -> void:
+	for unit in get_tree().get_nodes_in_group("battle_units"):
+		if not unit.unit_type in TANKS:
+			continue
+		if unit.friendly and unit.global_position.x >= ENEMY_HQ_X - 80.0:
+			_complete_mission()
+			return
+		if not unit.friendly and unit.global_position.x <= PLAYER_HQ_X + 80.0:
+			_show_game_over("COMMAND CENTER LOST")
+			return
+
+
+func _announce(text: String) -> void:
+	messages.append("> " + text)
+	if messages.size() > 3:
+		messages.pop_front()
+	message_timer = 4.0
+	$HUD/MessageLog.text = "\n".join(messages)
+
+
+func _on_bunker_changed(_bunker: Node2D, previous: int, current: int) -> void:
+	if current == 1:
+		stats.captured += 1
+		_announce("BUNKER CAPTURED")
+	else:
+		if previous == 1:
+			stats.bunkers_lost += 1
+		_announce("BUNKER LOST" if previous == 1 else "ENEMY TOOK A BUNKER")
 
 
 func _check_enemy_damage() -> void:
@@ -171,6 +260,9 @@ func _check_enemy_damage() -> void:
 		if not unit.friendly and not unit.destroyed_state:
 			if helicopter.global_position.distance_to(unit.global_position) < 100.0:
 				helicopter.take_damage(8)
+				return
+			if unit.unit_type == "spaag" and helicopter.global_position.distance_to(unit.global_position) < unit.attack_range:
+				helicopter.take_damage(6)
 				return
 
 
@@ -229,19 +321,24 @@ func _can_spawn(unit_type: String, friendly: bool) -> bool:
 	return true
 
 
-func _spawn_unit(unit_type: String, friendly: bool) -> bool:
+func _spawn_unit(unit_type: String, friendly: bool, at_x: float = -1.0) -> bool:
 	if not _can_spawn(unit_type, friendly):
 		return false
 	var unit: Node2D = BATTLE_UNIT_SCENE.instantiate()
 	unit.unit_type = unit_type
 	unit.friendly = friendly
+	var spawn_x := at_x
+	if spawn_x < 0.0:
+		spawn_x = PLAYER_HQ_X + 80.0 if friendly else ENEMY_HQ_X - 100.0
 	if bool(ECONOMY.UNITS[unit_type].air):
-		unit.global_position = Vector2(500.0 if friendly else 3000.0, randf_range(210.0, 500.0))
+		unit.global_position = Vector2(spawn_x, randf_range(210.0, 500.0))
 	else:
-		unit.global_position = Vector2(460.0 if friendly else 2700.0, 650.0)
+		unit.global_position = Vector2(spawn_x, GROUND_Y)
 	battle_units.add_child(unit)
 	var counts: Dictionary = player_spawn_counts if friendly else enemy_spawn_counts
 	counts[unit_type] = int(counts.get(unit_type, 0)) + 1
+	if friendly:
+		stats.created += 1
 	return true
 
 
@@ -269,9 +366,13 @@ func _fire_player_weapon() -> void:
 		if distance < nearest_distance:
 			target = unit
 			nearest_distance = distance
+	if helicopter.ammo <= 0:
+		$Controls/StatusLabel.text = "OUT OF AMMO - LAND ON THE PAD"
+		return
 	if target == null:
 		$Controls/StatusLabel.text = "NO HOSTILE UNIT IN RANGE"
 		return
+	helicopter.ammo -= 1
 	spawn_unit_projectile(helicopter, target, 34, true)
 	$Controls/StatusLabel.text = "GUNSHIP ATTACK"
 
@@ -279,10 +380,13 @@ func _fire_player_weapon() -> void:
 func award_unit_bounty(unit_type: String, killer_is_friendly: bool) -> void:
 	var reward: float = float(ECONOMY.UNITS.get(unit_type, ECONOMY.UNITS["m4_infantry"]).reward)
 	if killer_is_friendly:
+		stats.destroyed += 1
+		stats.supplies += reward
 		player_cash = snappedf(player_cash + reward, 0.5)
 		score += int(reward * 100.0)
 		$Controls/StatusLabel.text = "%s DESTROYED +$%.1f" % [ECONOMY.display_name(unit_type), reward]
 	else:
+		stats.lost += 1
 		enemy_cash = snappedf(enemy_cash + reward, 0.5)
 	_update_hud()
 
@@ -290,42 +394,42 @@ func award_unit_bounty(unit_type: String, killer_is_friendly: bool) -> void:
 func _pickup() -> void:
 	if state != "playing":
 		return
+	if not is_on_pad():
+		$Controls/StatusLabel.text = "LAND ON THE PAD TO BOARD SOLDIERS"
+		return
 	if not helicopter.can_add_passenger():
 		$Controls/StatusLabel.text = "PASSENGER LIMIT REACHED"
 		return
-	var nearest: CharacterBody2D = null
-	var nearest_distance := 85.0
-	for soldier in soldiers.get_children():
-		if soldier.mode == 0 or soldier.mode == 2:
-			var distance := helicopter.global_position.distance_to(soldier.global_position)
-			if distance < nearest_distance:
-				nearest = soldier
-				nearest_distance = distance
-	if nearest != null:
-		nearest.board()
-		helicopter.add_passenger(nearest)
-		score += 100
-		$Controls/StatusLabel.text = "SOLDIER BOARDING"
-	else:
-		$Controls/StatusLabel.text = "FLY LOWER AT FRIENDLY BASE"
+	if player_cash < SQUAD_COST:
+		$Controls/StatusLabel.text = "NOT ENOUGH CASH FOR A SOLDIER"
+		return
+	player_cash = snappedf(player_cash - SQUAD_COST, 0.5)
+	var soldier: Node2D = SOLDIER_SCENE.instantiate()
+	soldiers.add_child(soldier)
+	soldier.landed.connect(_on_soldier_landed)
+	soldier.board()
+	helicopter.add_passenger(soldier)
+	$Controls/StatusLabel.text = "SOLDIER ON BOARD"
+
+
+func _on_soldier_landed(soldier: Node2D) -> void:
+	_spawn_unit("m4_infantry", true, soldier.global_position.x)
+	soldier.queue_free()
 
 
 func _unload() -> void:
 	if state != "playing":
 		return
-	if not landing_zone.is_helicopter_inside(helicopter):
-		$Controls/StatusLabel.text = "NO LANDING ZONE UNDER HELICOPTER"
-		return
 	if helicopter.passengers.is_empty():
 		$Controls/StatusLabel.text = "NO SOLDIERS ON BOARD"
 		return
-	var soldier: Node = helicopter.unload_one()
-	soldier.unload_to(Vector2(landing_zone.global_position.x + randf_range(-35, 35), 650))
-	delivered += 1
-	score += 500
-	$Controls/StatusLabel.text = "SOLDIER DELIVERED"
-	if delivered >= 3:
-		_complete_mission()
+	if helicopter.global_position.y < 540.0:
+		$Controls/StatusLabel.text = "FLY LOWER TO UNLOAD (OR USE PARACHUTE)"
+		return
+	var soldier: Node2D = helicopter.unload_one()
+	soldier.global_position = Vector2(helicopter.global_position.x, GROUND_Y)
+	_on_soldier_landed(soldier)
+	$Controls/StatusLabel.text = "SOLDIER DEPLOYED"
 
 
 func _deploy_parachute() -> void:
@@ -339,8 +443,6 @@ func _deploy_parachute() -> void:
 		return
 	var soldier: Node = helicopter.unload_one()
 	soldier.deploy_from(helicopter.global_position + Vector2(0, 20))
-	parachutes_used += 1
-	score += 150
 	$Controls/StatusLabel.text = "PARACHUTE DEPLOYED"
 
 
@@ -355,14 +457,24 @@ func _on_passengers_changed(count: int) -> void:
 
 
 func _update_hud() -> void:
-	if delivered < 3:
-		$HUD/ObjectiveLabel.text = "DELIVER %d SOLDIERS TO LANDING ZONE" % (3 - delivered)
-	else:
-		$HUD/ObjectiveLabel.text = "MISSION COMPLETE"
+	$HUD/ObjectiveLabel.text = "GET A TANK TO THE ENEMY COMMAND CENTER"
 	$HUD/ScoreLabel.text = "SCORE %04d" % score
 	$HUD/HealthLabel.text = "HEALTH %d" % helicopter.health
-	$HUD/PassengerLabel.text = "SOLDIERS %d / %d" % [helicopter.passengers.size(), helicopter.max_passengers]
+	$HUD/PassengerLabel.text = "SOLDIERS %d/%d  AMMO %d" % [helicopter.passengers.size(), helicopter.max_passengers, helicopter.ammo]
 	$HUD/MoneyLabel.text = "CASH $%.1f" % player_cash
+
+
+func _result_report(title: String) -> String:
+	var seconds := int(mission_time)
+	return "%s\n\nUNITS CREATED   %d\nUNITS LOST   %d\nUNITS DESTROYED   %d\nBUNKERS CAPTURED   %d\nBUNKERS LOST   %d\nSUPPLIES COLLECTED   $%.1f\nTIME   %02d:%02d\nSCORE   %04d" % [
+		title, stats.created, stats.lost, stats.destroyed, stats.captured, stats.bunkers_lost,
+		stats.supplies, floori(seconds / 60.0), seconds % 60, score]
+
+
+func mission_rank() -> int:
+	if mission_time < 240.0:
+		return 3
+	return 2 if mission_time < 360.0 else 1
 
 
 func _complete_mission() -> void:
@@ -374,15 +486,15 @@ func _complete_mission() -> void:
 	result_menu.visible = true
 	controls.visible = false
 	deploy_menu.visible = false
-	$ResultMenu/ResultLabel.text = "MISSION COMPLETE\nSCORE %04d" % score
+	$ResultMenu/ResultLabel.text = _result_report("VICTORY  -  RANK %d/3" % mission_rank())
 
 
-func _show_game_over() -> void:
+func _show_game_over(title: String = "HELICOPTER LOST") -> void:
 	state = "gameover"
 	result_menu.visible = true
 	controls.visible = false
 	deploy_menu.visible = false
-	$ResultMenu/ResultLabel.text = "HELICOPTER LOST\nSCORE %04d" % score
+	$ResultMenu/ResultLabel.text = _result_report(title)
 
 
 func _load_save() -> void:

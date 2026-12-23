@@ -1,10 +1,8 @@
 {
   "id": "mission_01",
-  "title": "First Flight",
-  "pickup_count": 3,
-  "landing_zone": "forward landing zone",
-  "landing_zone_position": [1750, 220],
-  "pickup_position": [370, 220],
-  "objective": "Collect three soldiers and land them at the forward landing zone.",
-  "bonus": "Deploy a soldier with a parachute."
+  "title": "Desert Front",
+  "objective": "Get one of your tanks to the enemy command center.",
+  "bunkers": [1150, 2100, 3050],
+  "landing_pad_x": 420,
+  "defeat": "The helicopter is destroyed or an enemy tank reaches your command center."
 }

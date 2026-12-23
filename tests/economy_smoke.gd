@@ -55,6 +55,40 @@ func _run_tests() -> void:
 	assert_true(target.destroyed_state, "Projectile destroys its target")
 	assert_equal(main.player_cash, cash_before + 5.0, "Heavy tank kill awards five credits")
 
+	main._start_mission()
+	await process_frame
+	main._pickup()
+	main._pickup()
+	assert_equal(main.helicopter.passengers.size(), 0, "Cannot board away from the pad")
+	main.helicopter.global_position = Vector2(main.PAD_X, 600)
+	main._pickup()
+	assert_equal(main.helicopter.passengers.size(), 1, "Board a soldier on the pad")
+	var bunker: Node2D = main.get_node("World/Bunker1")
+	main.helicopter.global_position = Vector2(bunker.global_position.x, 600)
+	main._unload()
+	assert_equal(main.helicopter.passengers.size(), 0, "Soldier leaves the helicopter")
+	bunker._process(4.0)
+	assert_equal(bunker.holder, 1, "Infantry captures the bunker")
+	var money: float = main.player_cash
+	main._pay_income()
+	assert_equal(main.player_cash, money + 1.0, "Held bunker raises income")
+
+	main.helicopter.global_position = Vector2(main.PAD_X, 600)
+	main.helicopter.ammo = 0
+	for _step in range(30):
+		main._service_helicopter(0.25)
+	assert_equal(main.helicopter.ammo, main.helicopter.max_ammo, "Pad rearms the helicopter")
+
+	main._spawn_unit("light_tank", true, main.ENEMY_HQ_X - 50.0)
+	main._check_headquarters()
+	assert_true(main.state == "complete", "Tank at enemy command center wins")
+
+	main._start_mission()
+	await process_frame
+	main._spawn_unit("light_tank", false, main.PLAYER_HQ_X + 50.0)
+	main._check_headquarters()
+	assert_true(main.state == "gameover", "Enemy tank at our command center loses")
+
 	main.queue_free()
 	await process_frame
 	if failures.is_empty():

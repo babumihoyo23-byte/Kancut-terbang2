@@ -1,5 +1,7 @@
 extends CharacterBody2D
 
+signal landed(soldier: Node2D)
+
 enum Mode { WAITING, BOARDED, GROUND, PARACHUTING }
 
 @export var speed: float = 28.0
@@ -43,7 +45,7 @@ func unload_to(position: Vector2) -> void:
 
 func _physics_process(delta: float) -> void:
 	if mode == Mode.PARACHUTING:
-		velocity = Vector2(18.0, 32.0)
+		velocity = Vector2(0.0, 90.0)
 		move_and_slide()
 		rotation = sin(Time.get_ticks_msec() * 0.008) * 0.12
 		queue_redraw()
@@ -53,6 +55,7 @@ func _physics_process(delta: float) -> void:
 			parachute_opened = false
 			rotation = 0.0
 			set_collision_layer_value(2, true)
+			landed.emit(self)
 	elif mode == Mode.GROUND:
 		patrol_timer -= delta
 		if patrol_timer <= 0.0:

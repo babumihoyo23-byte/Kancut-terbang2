@@ -5,24 +5,29 @@ signal passengers_changed(count: int)
 
 @export var max_health: int = 100
 @export var max_passengers: int = 4
+@export var max_ammo: int = 20
 @export var acceleration: float = 220.0
 @export var max_speed: float = 125.0
 @export var braking: float = 180.0
 @export var world_left: float = 0.0
 @export var world_right: float = 4200.0
-@export var world_top: float = 35.0
+@export var world_top: float = 210.0
 @export var world_bottom: float = 610.0
 
 var health: int
+var ammo: int
+var facing: float = 1.0
 var passengers: Array[Node] = []
 var joystick: Vector2 = Vector2.ZERO
 var rotor_phase: float = 0.0
 
-@onready var rotor: Line2D = $Rotor
+@onready var visual: Node2D = $Visual
+@onready var rotor: Line2D = $Visual/Rotor
 
 
 func _ready() -> void:
 	health = max_health
+	ammo = max_ammo
 	health_changed.emit(health)
 	passengers_changed.emit(0)
 
@@ -46,8 +51,12 @@ func _physics_process(delta: float) -> void:
 
 	var tilt: float = clamp(velocity.x / max_speed, -1.0, 1.0)
 	rotation = lerpf(rotation, tilt * 0.10, 1.0 - exp(-delta * 5.0))
+	if absf(velocity.x) > 8.0:
+		facing = signf(velocity.x)
+	visual.scale.x = absf(visual.scale.y) * facing
+	queue_redraw()
 	rotor_phase += delta * (24.0 + absf(velocity.x) * 0.08)
-	rotor.rotation = sin(rotor_phase) * 0.9
+	rotor.scale.x = 0.25 + 0.75 * absf(cos(rotor_phase))
 
 
 func can_add_passenger() -> bool:
@@ -73,3 +82,10 @@ func unload_one() -> Node:
 func take_damage(amount: int) -> void:
 	health = max(0, health - amount)
 	health_changed.emit(health)
+
+
+func _draw() -> void:
+	if health >= max_health:
+		return
+	draw_rect(Rect2(-30, 36, 60, 6), Color(0.75, 0.18, 0.15, 1))
+	draw_rect(Rect2(-30, 36, 60.0 * health / max_health, 6), Color(0.30, 0.62, 0.95, 1))

@@ -37,6 +37,7 @@ func _ready() -> void:
 	patrol_origin_x = global_position.x
 	wave_phase = randf() * TAU
 	facing = 1.0 if friendly else -1.0
+	scale = Vector2(1.7, 1.7)
 	add_to_group("battle_units")
 	queue_redraw()
 
@@ -46,6 +47,9 @@ func _process(delta: float) -> void:
 		return
 	fire_timer = maxf(0.0, fire_timer - delta)
 	var target := _find_target()
+	# Ground troops keep marching instead of chasing aircraft they cannot reach yet.
+	if target != null and not airborne and target.airborne and unit_type != "spaag" and global_position.distance_to(target.global_position) > attack_range:
+		target = null
 	if target == null:
 		_patrol(delta)
 		return
@@ -84,23 +88,15 @@ func _find_target() -> Node2D:
 
 func _patrol(delta: float) -> void:
 	var advance_direction := 1.0 if friendly else -1.0
-	var front_line := 1850.0
+	facing = advance_direction
 	if airborne:
 		wave_phase += delta * 0.45
-		if (friendly and global_position.x < front_line - 90.0) or (not friendly and global_position.x > front_line + 90.0):
+		var turn_x := 3500.0 if friendly else 700.0
+		if (friendly and global_position.x < turn_x) or (not friendly and global_position.x > turn_x):
 			global_position.x += advance_direction * movement_speed * 0.7 * delta
-		facing = advance_direction
 		global_position.y = clampf(330.0 + sin(wave_phase) * 90.0, 190.0, 500.0)
 	else:
-		var advancing := (friendly and global_position.x < front_line - 90.0) or (not friendly and global_position.x > front_line + 90.0)
-		if advancing:
-			patrol_direction = advance_direction
-			global_position.x += patrol_direction * movement_speed * delta
-		else:
-			global_position.x += patrol_direction * movement_speed * 0.3 * delta
-		facing = patrol_direction
-		if not advancing and absf(global_position.x - front_line) > 100.0:
-			patrol_direction *= -1.0
+		global_position.x = clampf(global_position.x + advance_direction * movement_speed * delta, 40.0, 4160.0)
 	queue_redraw()
 
 
@@ -128,6 +124,8 @@ func _draw() -> void:
 	var window_color := Color(0.61, 0.76, 0.75, 1)
 	draw_rect(Rect2(-12, -27, 24, 4), Color(0.12, 0.13, 0.13, 0.9))
 	draw_rect(Rect2(-11, -26, 22.0 * float(health) / maxf(float(max_health), 1.0), 2), Color(0.38, 0.84, 0.42, 1))
+	if friendly and unit_type == "helicopter":
+		draw_string(ThemeDB.fallback_font, Vector2(-14, -31), "ALLY", HORIZONTAL_ALIGNMENT_CENTER, 28, 10, Color.WHITE)
 	if destroyed_state:
 		draw_rect(Rect2(-12, -3, 24, 6), Color(0.20, 0.19, 0.17, 1))
 		draw_rect(Rect2(-5, -6, 10, 3), Color(0.36, 0.27, 0.20, 0.9))

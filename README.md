@@ -9,17 +9,20 @@ A complete 2D side-scrolling helicopter arcade game built with Godot 4.
 3. Import `project.godot`.
 4. Press **F6** or the Play button to run.
 
+## How to play
+
+- **Goal:** get one of your tanks to the enemy command center (far right). You lose if an enemy tank reaches yours, or your helicopter is destroyed.
+- **Bunkers:** infantry standing on a bunker captures it. Each bunker you hold adds $0.5 to the $0.5 you earn every 4 seconds.
+- **Soldiers:** land on the pad, press **BOARD $.5**, fly out, then **UNLOAD** near the ground or **PARACHUTE** from high up.
+- **Landing pad:** stay on it to repair and rearm (20 shots).
+- **DEPLOY:** buy infantry, tanks, SPAAG and air support.
+
 ## Mission 01 test checklist
 
-1. Start **NEW GAME**.
-2. Use the left joystick to fly toward the friendly base on the left.
-3. Press **PICKUP** three times.
-4. Confirm the passenger count changes from 0 to 3.
-5. Use **FIRE** to attack hostile units; check that credits increase after a kill.
-6. Press **DEPLOY** to buy support troops, tanks, SPAAG, or capped air units.
-7. Fly right to the marked landing zone and unload the three soldiers.
-8. Confirm the mission-complete screen appears after the third delivery.
-9. Open the pause menu and verify Resume and Restart.
+1. Board a soldier on the pad and drop them on the first bunker; confirm **BUNKER CAPTURED**.
+2. Empty your ammo, land on the pad and confirm **REARMED**.
+3. Buy tanks and escort them to the enemy command center; confirm the VICTORY report.
+4. Open the pause menu and verify Resume and Restart.
 
 Ground units have the requested $0.5–$4 deployment prices and reward $1–$5 by type. Fighter and helicopter deployment prices default to $5 and $4 respectively (matching their kill rewards); each faction is limited to two fighters and three helicopters per mission. Enemy reinforcement choices use a varied random mix and only spend from their available mission budget.
 
