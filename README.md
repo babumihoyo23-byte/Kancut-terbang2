@@ -52,4 +52,4 @@ The project uses a 1280x720 virtual viewport stretched to the phone in landscape
 
 Pushes to `main` create a versioned GitHub release with a new arm64 APK. The workflow increases Android's version code on each run. Install the new APK over the existing app; Android keeps its local save data when the package ID and signing key are unchanged. This is a manual APK update, not an automatic download from GitHub.
 
-Before the workflow can publish, add the base64-encoded signing keystore used for the v0.1.0 APK as the repository Actions secret `ANDROID_KEYSTORE_BASE64`. The signing key must remain private and must not be committed to the repository. If the workflow cannot access this same key, Android will reject the APK as an update.
+The repository Actions secret `ANDROID_KEYSTORE_BASE64` must contain the base64-encoded signing keystore used for the v0.1.0 APK. The release workflow verifies the signing certificate before publishing, preventing an accidental key change that would make Android reject an update. Keep the keystore private and never commit it to the repository.

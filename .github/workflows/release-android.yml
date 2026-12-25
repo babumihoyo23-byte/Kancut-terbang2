@@ -96,6 +96,12 @@ jobs:
           mkdir -p builds
           "$GODOT_BIN" --headless --path . --export-debug Android builds/OperationIronSky.apk
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose builds/OperationIronSky.apk
+          certificate_sha256=$("$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs builds/OperationIronSky.apk | awk '/Signer #1 certificate SHA-256 digest:/ { print $NF }')
+          expected_certificate_sha256="d098ed4b2cda9bca041bd30d3d1aa1f0c81c7b63674ba8ecb2a445f0fd61ad7f"
+          if [ "$certificate_sha256" != "$expected_certificate_sha256" ]; then
+            echo "::error::APK signing certificate does not match the existing Android release key."
+            exit 1
+          fi
 
       - name: Publish GitHub release
         env:
