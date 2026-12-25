@@ -1,7 +1,7 @@
 extends Node2D
 
 var target: Node2D
-var attacker_is_friendly: bool = true
+var attacker_team: int = 0
 var damage: int = 1
 var projectile_color: Color = Color(1.0, 0.88, 0.52, 1)
 var speed: float = 470.0
@@ -15,10 +15,8 @@ func _process(delta: float) -> void:
 		return
 	var offset := target.global_position - global_position
 	if offset.length() <= speed * delta + 8.0:
-		if target.take_damage(damage, attacker_is_friendly):
-			var mission := get_tree().get_first_node_in_group("mission_controller")
-			if mission != null:
-				mission.award_unit_bounty(target.unit_type, attacker_is_friendly)
+		var same_team: bool = target.team_id == attacker_team
+		target.take_damage(damage, same_team)
 		queue_free()
 		return
 	global_position += offset.normalized() * speed * delta

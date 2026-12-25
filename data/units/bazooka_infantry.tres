@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="UnitData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/unit_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+unit_name = "Bazooka Infantry"
+cost = 0.5
+spawn_cooldown = 2.4
+max_hp = 42
+move_speed = 17.0
+attack_damage = 30
+attack_range = 245.0
+attack_cooldown = 2.2
+unit_layer = 0
+can_target_ground = true
+can_target_air = false
+projectile_speed = 300.0
+kill_reward = 1.0

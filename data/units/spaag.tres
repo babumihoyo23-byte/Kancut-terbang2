@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="UnitData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/unit_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+unit_name = "SPAAG Anti-Air"
+cost = 3.0
+spawn_cooldown = 5.0
+max_hp = 125
+move_speed = 14.0
+attack_damage = 19
+attack_range = 280.0
+attack_cooldown = 0.7
+unit_layer = 0
+can_target_ground = false
+can_target_air = true
+projectile_speed = 520.0
+kill_reward = 3.0
+is_anti_air = true

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="UnitData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/unit_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+unit_name = "Fighter"
+cost = 5.0
+spawn_cooldown = 12.0
+max_hp = 95
+move_speed = 58.0
+attack_damage = 26
+attack_range = 360.0
+attack_cooldown = 0.8
+unit_layer = 1
+can_target_ground = true
+can_target_air = true
+projectile_speed = 650.0
+kill_reward = 5.0
+spawn_limit_per_mission = 2
