@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/systems/main.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/player/helicopter.tscn" id="2"]
@@ -8,6 +8,8 @@
 [ext_resource type="Script" path="res://scripts/systems/world.gd" id="6"]
 [ext_resource type="PackedScene" path="res://scenes/vehicles/battle_unit.tscn" id="7"]
 [ext_resource type="PackedScene" path="res://scenes/effects/projectile.tscn" id="8"]
+[ext_resource type="Script" path="res://scripts/systems/headquarters.gd" id="9"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_ai_director.gd" id="10"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1")
@@ -18,6 +20,20 @@ script = ExtResource("6")
 [node name="Helicopter" parent="World" instance=ExtResource("2")]
 position = Vector2(180, 360)
 
+[node name="PlayerHQ" type="Node2D" parent="World"]
+position = Vector2(120, 650)
+script = ExtResource("9")
+team_id = 0
+max_hp = 600
+label = "PLAYER HQ"
+
+[node name="EnemyHQ" type="Node2D" parent="World"]
+position = Vector2(3960, 650)
+script = ExtResource("9")
+team_id = 1
+max_hp = 600
+label = "ENEMY HQ"
+
 [node name="Soldiers" type="Node2D" parent="World"]
 
 [node name="Bunker1" type="Node2D" parent="World"]
@@ -27,14 +43,19 @@ script = ExtResource("3")
 [node name="Bunker2" type="Node2D" parent="World"]
 position = Vector2(2100, 650)
 script = ExtResource("3")
+building_type = "Outpost"
 
 [node name="Bunker3" type="Node2D" parent="World"]
 position = Vector2(3050, 650)
 script = ExtResource("3")
+building_type = "Barracks"
 
 [node name="BattleUnits" type="Node2D" parent="World"]
 
 [node name="Projectiles" type="Node2D" parent="World"]
+
+[node name="EnemyAIDirector" type="Node" parent="."]
+script = ExtResource("10")
 
 [node name="HUD" type="CanvasLayer" parent="."]
 
@@ -114,38 +135,52 @@ offset_right = 126.0
 offset_bottom = 666.0
 
 [node name="PickupButton" type="Button" parent="Controls"]
-offset_left = 875.0
-offset_top = 560.0
-offset_right = 970.0
-offset_bottom = 625.0
+offset_left = 850.0
+offset_top = 570.0
+offset_right = 940.0
+offset_bottom = 650.0
 text = "BOARD $.5"
 
 [node name="UnloadButton" type="Button" parent="Controls"]
-offset_left = 980.0
-offset_top = 560.0
-offset_right = 1090.0
-offset_bottom = 625.0
+offset_left = 945.0
+offset_top = 570.0
+offset_right = 1035.0
+offset_bottom = 650.0
 text = "UNLOAD"
 
 [node name="FireButton" type="Button" parent="Controls"]
-offset_left = 1100.0
-offset_top = 560.0
-offset_right = 1190.0
-offset_bottom = 625.0
+offset_left = 975.0
+offset_top = 465.0
+offset_right = 1065.0
+offset_bottom = 550.0
 text = "FIRE"
 
+[node name="MissileButton" type="Button" parent="Controls"]
+offset_left = 1080.0
+offset_top = 465.0
+offset_right = 1190.0
+offset_bottom = 550.0
+text = "MISSILE"
+
+[node name="TiltButton" type="Button" parent="Controls"]
+offset_left = 860.0
+offset_top = 455.0
+offset_right = 960.0
+offset_bottom = 560.0
+text = "TILT"
+
 [node name="ParachuteButton" type="Button" parent="Controls"]
-offset_left = 920.0
-offset_top = 635.0
-offset_right = 1040.0
-offset_bottom = 700.0
+offset_left = 1040.0
+offset_top = 570.0
+offset_right = 1145.0
+offset_bottom = 650.0
 text = "PARACHUTE"
 
 [node name="DeployButton" type="Button" parent="Controls"]
-offset_left = 1050.0
-offset_top = 635.0
-offset_right = 1190.0
-offset_bottom = 700.0
+offset_left = 1150.0
+offset_top = 570.0
+offset_right = 1250.0
+offset_bottom = 650.0
 text = "DEPLOY"
 
 [node name="StatusLabel" type="Label" parent="Controls"]

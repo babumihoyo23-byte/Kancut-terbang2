@@ -12,5 +12,5 @@ const UNITS := {
 }
 
 
-static func get_unit(unit_id: String) -> UnitData:
-	return UNITS.get(unit_id) as UnitData
+static func get_unit(unit_id: String) -> Variant:
+	return UNITS.get(unit_id)

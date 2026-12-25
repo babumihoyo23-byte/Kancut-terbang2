@@ -2,6 +2,7 @@ extends Resource
 class_name UnitData
 
 enum UnitLayer { GROUND, AIR }
+enum ArmorType { LIGHT_INFANTRY, ARMORED_TANK }
 
 @export var unit_name: String = "Rifleman"
 @export var cost: float = 1.0
@@ -12,6 +13,7 @@ enum UnitLayer { GROUND, AIR }
 @export var attack_range: float = 140.0
 @export var attack_cooldown: float = 1.0
 @export var unit_layer: UnitLayer = UnitLayer.GROUND
+@export var armor_type: ArmorType = ArmorType.LIGHT_INFANTRY
 @export var can_target_ground: bool = true
 @export var can_target_air: bool = false
 @export var projectile_speed: float = 420.0

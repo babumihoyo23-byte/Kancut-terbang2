@@ -13,6 +13,7 @@ attack_damage = 18
 attack_range = 275.0
 attack_cooldown = 0.95
 unit_layer = 1
+armor_type = 1
 can_target_ground = true
 can_target_air = true
 projectile_speed = 480.0

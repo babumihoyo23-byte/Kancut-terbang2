@@ -16,6 +16,7 @@ const PLAYER_TEAM := 0
 var hp: int
 var destroyed_state: bool = false
 var unit_layer: int = UnitData.UnitLayer.GROUND
+var armor_type: int = UnitData.ArmorType.ARMORED_TANK
 var unit_type: String = "headquarters"
 var friendly: bool:
 	get:

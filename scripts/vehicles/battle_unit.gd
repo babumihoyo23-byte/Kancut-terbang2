@@ -3,19 +3,22 @@ extends Node2D
 signal destroyed(unit: Node2D, killer_is_friendly: bool)
 
 const ART := preload("res://scripts/effects/art.gd")
-const ECONOMY := preload("res://scripts/systems/battle_economy.gd")
+const UNIT_CATALOG := preload("res://scripts/systems/unit_catalog.gd")
 
 @export var unit_type: String = "m4_infantry"
 @export var friendly: bool = true
+@export var unit_data: Resource
 
-var health: int
-var max_health: int
-var damage: int
-var attack_range: float
-var detection_range: float
-var attack_cooldown: float
-var movement_speed: float
-var airborne: bool
+enum State { MOVE, ATTACK, DIE }
+
+var health: int = 1
+var max_health: int = 1
+var damage: int = 1
+var attack_range: float = 1.0
+var detection_range: float = 1.0
+var attack_cooldown: float = 1.0
+var movement_speed: float = 1.0
+var airborne: bool = false
 var facing: float = 1.0
 var destroyed_state: bool = false
 var fire_timer: float = 0.0
@@ -24,18 +27,33 @@ var patrol_direction: float = 1.0
 var wave_phase: float = 0.0
 var last_hit_friendly: bool = false
 var blast: float = 0.0
+var state: State = State.MOVE
+var armor_type: int:
+	get:
+		return int(unit_data.get("armor_type")) if unit_data != null else UnitData.ArmorType.LIGHT_INFANTRY
+var unit_layer: int:
+	get:
+		return int(unit_data.get("unit_layer")) if unit_data != null else UnitData.UnitLayer.GROUND
+var team_id: int:
+	get:
+		return 0 if friendly else 1
 
 
 func _ready() -> void:
-	var stats: Dictionary = ECONOMY.UNITS.get(unit_type, ECONOMY.UNITS["m4_infantry"])
-	max_health = int(stats.health)
+	if unit_data == null:
+		unit_data = UNIT_CATALOG.get_unit(unit_type)
+	if unit_data == null:
+		push_error("Missing UnitData for %s" % unit_type)
+		queue_free()
+		return
+	max_health = int(unit_data.get("max_hp"))
 	health = max_health
-	damage = int(stats.damage)
-	attack_range = float(stats.range)
+	damage = int(unit_data.get("attack_damage"))
+	attack_range = float(unit_data.get("attack_range"))
 	detection_range = attack_range * 2.5
-	attack_cooldown = float(stats.cooldown)
-	movement_speed = float(stats.speed)
-	airborne = bool(stats.air)
+	attack_cooldown = float(unit_data.get("attack_cooldown"))
+	movement_speed = float(unit_data.get("move_speed"))
+	airborne = int(unit_data.get("unit_layer")) == UnitData.UnitLayer.AIR
 	patrol_origin_x = global_position.x
 	wave_phase = randf() * TAU
 	facing = 1.0 if friendly else -1.0
@@ -44,14 +62,15 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if destroyed_state:
+	if destroyed_state or state == State.DIE:
 		return
 	fire_timer = maxf(0.0, fire_timer - delta)
 	var target := _find_target()
 	# Ground troops keep marching instead of chasing aircraft they cannot reach yet.
-	if target != null and not airborne and target.airborne and unit_type != "spaag" and global_position.distance_to(target.global_position) > attack_range:
+	if target != null and not airborne and target.unit_layer == UnitData.UnitLayer.AIR and unit_type != "spaag" and global_position.distance_to(target.global_position) > attack_range:
 		target = null
 	if target == null:
+		_set_state(State.MOVE)
 		_patrol(delta)
 		return
 
@@ -65,26 +84,43 @@ func _process(delta: float) -> void:
 	if airborne:
 		global_position.y = lerpf(global_position.y, target.global_position.y - 22.0, minf(delta * 0.35, 1.0))
 	if distance <= attack_range and fire_timer <= 0.0:
+		_set_state(State.ATTACK)
 		fire_timer = attack_cooldown
 		var mission := get_tree().get_first_node_in_group("mission_controller")
 		if mission != null:
-			mission.spawn_unit_projectile(self, target, damage, friendly)
+			var weapon_type := "bullet" if unit_type == "m4_infantry" else "missile" if unit_type == "bazooka_infantry" else "unit"
+			mission.spawn_unit_projectile(self, target, damage, friendly, float(unit_data.get("projectile_speed")), weapon_type)
+	else:
+		_set_state(State.MOVE)
 	queue_redraw()
 
 
 func _find_target() -> Node2D:
 	var best: Node2D
 	var best_distance := detection_range
-	for candidate in get_tree().get_nodes_in_group("battle_units"):
-		if candidate == self or candidate.destroyed_state or candidate.friendly == friendly:
+	var candidates := get_tree().get_nodes_in_group("battle_units")
+	candidates.append_array(get_tree().get_nodes_in_group("headquarters"))
+	for candidate in candidates:
+		if candidate == self or candidate.destroyed_state or candidate.team_id == team_id:
 			continue
-		if unit_type == "spaag" and not candidate.airborne:
+		if candidate.is_in_group("bunkers") and unit_type in ["m4_infantry", "bazooka_infantry"] and candidate.garrison < candidate.max_garrison:
+			continue
+		var layer: int = candidate.unit_layer
+		if layer == UnitData.UnitLayer.GROUND and not bool(unit_data.get("can_target_ground")):
+			continue
+		if layer == UnitData.UnitLayer.AIR and not bool(unit_data.get("can_target_air")):
 			continue
 		var distance := global_position.distance_to(candidate.global_position)
 		if distance < best_distance:
 			best = candidate
 			best_distance = distance
 	return best
+
+
+func _set_state(next_state: State) -> void:
+	if state == next_state:
+		return
+	state = next_state
 
 
 func _patrol(delta: float) -> void:
@@ -102,12 +138,13 @@ func _patrol(delta: float) -> void:
 
 
 func take_damage(amount: int, killer_is_friendly: bool) -> bool:
-	if destroyed_state:
+	if destroyed_state or amount <= 0:
 		return false
 	last_hit_friendly = killer_is_friendly
 	health = maxi(0, health - amount)
 	if health == 0:
 		destroyed_state = true
+		state = State.DIE
 		remove_from_group("battle_units")
 		destroyed.emit(self, killer_is_friendly)
 		queue_redraw()
