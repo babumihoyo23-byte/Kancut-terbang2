@@ -1,18 +1,13 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/systems/main.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/player/helicopter.tscn" id="2"]
-[ext_resource type="PackedScene" path="res://scenes/soldiers/soldier.tscn" id="3"]
-[ext_resource type="PackedScene" path="res://scenes/levels/landing_zone.tscn" id="4"]
+[ext_resource type="Script" path="res://scripts/levels/bunker.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/ui/minimap.gd" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/ui/virtual_joystick.tscn" id="5"]
 [ext_resource type="Script" path="res://scripts/systems/world.gd" id="6"]
 [ext_resource type="PackedScene" path="res://scenes/vehicles/battle_unit.tscn" id="7"]
 [ext_resource type="PackedScene" path="res://scenes/effects/projectile.tscn" id="8"]
-[ext_resource type="PackedScene" path="res://scenes/levels/terrain.tscn" id="9"]
-[ext_resource type="PackedScene" path="res://scenes/levels/headquarters.tscn" id="10"]
-[ext_resource type="Script" path="res://scripts/systems/economy.gd" id="11"]
-[ext_resource type="Script" path="res://scripts/systems/unit_spawner.gd" id="12"]
-[ext_resource type="Script" path="res://scripts/enemies/enemy_ai_director.gd" id="13"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1")
@@ -20,100 +15,73 @@ script = ExtResource("1")
 [node name="World" type="Node2D" parent="."]
 script = ExtResource("6")
 
-[node name="Terrain" parent="World" instance=ExtResource("9")]
-
 [node name="Helicopter" parent="World" instance=ExtResource("2")]
 position = Vector2(180, 360)
 
-[node name="PlayerHQ" parent="World" instance=ExtResource("10")]
-position = Vector2(150, 640)
-team_id = 0
-label = "PLAYER HQ"
-
-[node name="EnemyHQ" parent="World" instance=ExtResource("10")]
-position = Vector2(4050, 640)
-team_id = 1
-label = "ENEMY HQ"
-
 [node name="Soldiers" type="Node2D" parent="World"]
 
-[node name="Soldier1" parent="World/Soldiers" instance=ExtResource("3")]
-position = Vector2(330, 650)
+[node name="Bunker1" type="Node2D" parent="World"]
+position = Vector2(1150, 650)
+script = ExtResource("3")
 
-[node name="Soldier2" parent="World/Soldiers" instance=ExtResource("3")]
-position = Vector2(370, 650)
+[node name="Bunker2" type="Node2D" parent="World"]
+position = Vector2(2100, 650)
+script = ExtResource("3")
 
-[node name="Soldier3" parent="World/Soldiers" instance=ExtResource("3")]
-position = Vector2(410, 650)
-
-[node name="LandingZone" parent="World" instance=ExtResource("4")]
-position = Vector2(1750, 650)
+[node name="Bunker3" type="Node2D" parent="World"]
+position = Vector2(3050, 650)
+script = ExtResource("3")
 
 [node name="BattleUnits" type="Node2D" parent="World"]
 
 [node name="Projectiles" type="Node2D" parent="World"]
-
-[node name="Economy" type="Node" parent="."]
-script = ExtResource("11")
-
-[node name="UnitSpawner" type="Node" parent="."]
-script = ExtResource("12")
-
-[node name="EnemyAIDirector" type="Node" parent="."]
-script = ExtResource("13")
-
-[node name="PickupBase" type="Polygon2D" parent="World"]
-polygon = PackedVector2Array(250, 590, 470, 590, 470, 650, 250, 650)
-color = Color(0.22, 0.28, 0.24, 1)
 
 [node name="HUD" type="CanvasLayer" parent="."]
 
 [node name="TopBar" type="ColorRect" parent="HUD"]
 offset_right = 1280.0
 offset_bottom = 58.0
-color = Color(0.04, 0.07, 0.09, 0.82)
+color = Color(0.29, 0.38, 0.68, 1)
 
 [node name="HealthLabel" type="Label" parent="HUD"]
-offset_left = 18.0
-offset_top = 10.0
-offset_right = 230.0
-offset_bottom = 35.0
+offset_left = 960.0
+offset_top = 12.0
+offset_right = 1050.0
+offset_bottom = 46.0
 text = "HEALTH 100"
+theme_override_font_sizes/font_size = 26
 
 [node name="PassengerLabel" type="Label" parent="HUD"]
-offset_left = 250.0
-offset_top = 10.0
-offset_right = 430.0
-offset_bottom = 35.0
+offset_left = 20.0
+offset_top = 12.0
+offset_right = 300.0
+offset_bottom = 46.0
 text = "SOLDIERS 0 / 4"
-
-[node name="AmmoLabel" type="Label" parent="HUD"]
-offset_left = 442.0
-offset_top = 34.0
-offset_right = 620.0
-offset_bottom = 54.0
-text = "MISSILES 4 / 4"
+theme_override_font_sizes/font_size = 26
 
 [node name="ObjectiveLabel" type="Label" parent="HUD"]
-offset_left = 450.0
-offset_top = 8.0
+offset_left = 330.0
+offset_top = 66.0
 offset_right = 930.0
-offset_bottom = 33.0
-text = "OBJECTIVE: PICK UP 3 SOLDIERS"
+offset_bottom = 90.0
+text = "GET A TANK TO THE ENEMY COMMAND CENTER"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 16
 
 [node name="ScoreLabel" type="Label" parent="HUD"]
-offset_left = 1060.0
-offset_top = 10.0
-offset_right = 1180.0
-offset_bottom = 35.0
+offset_left = 18.0
+offset_top = 62.0
+offset_right = 200.0
+offset_bottom = 86.0
 text = "SCORE 0000"
 
 [node name="MoneyLabel" type="Label" parent="HUD"]
-offset_left = 930.0
-offset_top = 10.0
-offset_right = 1050.0
-offset_bottom = 35.0
+offset_left = 1065.0
+offset_top = 12.0
+offset_right = 1180.0
+offset_bottom = 46.0
 text = "CASH $5.0"
+theme_override_font_sizes/font_size = 26
 
 [node name="PauseButton" type="Button" parent="HUD"]
 offset_left = 1190.0
@@ -121,6 +89,21 @@ offset_top = 8.0
 offset_right = 1262.0
 offset_bottom = 48.0
 text = "II"
+
+[node name="Minimap" type="Control" parent="HUD"]
+offset_left = 330.0
+offset_top = 16.0
+offset_right = 930.0
+offset_bottom = 44.0
+mouse_filter = 2
+script = ExtResource("4")
+
+[node name="MessageLog" type="Label" parent="HUD"]
+offset_left = 18.0
+offset_top = 100.0
+offset_right = 420.0
+offset_bottom = 200.0
+theme_override_font_sizes/font_size = 24
 
 [node name="Controls" type="CanvasLayer" parent="."]
 
@@ -135,14 +118,14 @@ offset_left = 875.0
 offset_top = 560.0
 offset_right = 970.0
 offset_bottom = 625.0
-text = "PICKUP"
+text = "BOARD $.5"
 
 [node name="UnloadButton" type="Button" parent="Controls"]
 offset_left = 980.0
 offset_top = 560.0
 offset_right = 1090.0
 offset_bottom = 625.0
-text = "LAND / UNLOAD"
+text = "UNLOAD"
 
 [node name="FireButton" type="Button" parent="Controls"]
 offset_left = 1100.0
@@ -165,26 +148,12 @@ offset_right = 1190.0
 offset_bottom = 700.0
 text = "DEPLOY"
 
-[node name="SecondaryButton" type="Button" parent="Controls"]
-offset_left = 800.0
-offset_top = 635.0
-offset_right = 910.0
-offset_bottom = 700.0
-text = "MISSILE"
-
 [node name="StatusLabel" type="Label" parent="Controls"]
 offset_left = 210.0
 offset_top = 650.0
 offset_right = 780.0
 offset_bottom = 700.0
 text = "READY"
-
-[node name="RespawnLabel" type="Label" parent="Controls"]
-offset_left = 210.0
-offset_top = 610.0
-offset_right = 600.0
-offset_bottom = 642.0
-text = ""
 
 [node name="DeployMenu" type="CanvasLayer" parent="."]
 visible = false
@@ -294,7 +263,7 @@ offset_top = 220.0
 offset_right = 860.0
 offset_bottom = 250.0
 horizontal_alignment = 1
-text = "MISSION 01: FIRST FLIGHT"
+text = "MISSION 01: DESERT FRONT"
 
 [node name="NewGameButton" type="Button" parent="Menu"]
 offset_left = 500.0
@@ -379,15 +348,15 @@ color = Color(0.02, 0.03, 0.04, 0.88)
 
 [node name="ResultLabel" type="Label" parent="ResultMenu"]
 offset_left = 340.0
-offset_top = 240.0
+offset_top = 120.0
 offset_right = 940.0
-offset_bottom = 310.0
+offset_bottom = 500.0
 horizontal_alignment = 1
 text = "MISSION COMPLETE"
 
 [node name="ResultButton" type="Button" parent="ResultMenu"]
 offset_left = 500.0
-offset_top = 380.0
+offset_top = 540.0
 offset_right = 780.0
-offset_bottom = 440.0
+offset_bottom = 600.0
 text = "MAIN MENU"

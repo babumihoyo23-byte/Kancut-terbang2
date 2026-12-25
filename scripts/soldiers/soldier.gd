@@ -1,5 +1,9 @@
 extends CharacterBody2D
 
+signal landed(soldier: Node2D)
+
+const ART := preload("res://scripts/effects/art.gd")
+
 enum Mode { WAITING, BOARDED, GROUND, PARACHUTING }
 
 @export var speed: float = 28.0
@@ -43,7 +47,7 @@ func unload_to(position: Vector2) -> void:
 
 func _physics_process(delta: float) -> void:
 	if mode == Mode.PARACHUTING:
-		velocity = Vector2(18.0, 32.0)
+		velocity = Vector2(0.0, 90.0)
 		move_and_slide()
 		rotation = sin(Time.get_ticks_msec() * 0.008) * 0.12
 		queue_redraw()
@@ -53,6 +57,7 @@ func _physics_process(delta: float) -> void:
 			parachute_opened = false
 			rotation = 0.0
 			set_collision_layer_value(2, true)
+			landed.emit(self)
 	elif mode == Mode.GROUND:
 		patrol_timer -= delta
 		if patrol_timer <= 0.0:
@@ -64,10 +69,6 @@ func _physics_process(delta: float) -> void:
 
 
 func _draw() -> void:
+	ART.stand(self, "m4_infantry_blue_1", Vector2(0, 12))
 	if mode == Mode.PARACHUTING:
-		draw_line(Vector2(-6, -12), Vector2(-17, -30), Color(0.08, 0.08, 0.08), 1.0)
-		draw_line(Vector2(6, -12), Vector2(17, -30), Color(0.08, 0.08, 0.08), 1.0)
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(-22, -31), Vector2(-11, -45), Vector2(11, -45),
-			Vector2(22, -31), Vector2(17, -28), Vector2(-17, -28)
-		]), Color(0.72, 0.72, 0.62, 1))
+		ART.stand(self, "parachute", Vector2(0, -38))
